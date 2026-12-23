@@ -17,3 +17,22 @@ jobs:
         run: swift build
       - name: Test
         run: swift test
+
+  pr-gate:
+    # The required check. Keep this job id and name; a skipped gate reports
+    # success, hence `if: always()` plus the explicit result test, which fails
+    # when any needed job failed, was cancelled or was skipped.
+    name: PR Gate
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every needed job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          jq -r 'to_entries[] | "\(.key)=\(.value.result)"' <<< "$NEEDS"
+          jq -e 'length > 0 and (to_entries | all(.value.result == "success"))' <<< "$NEEDS" > /dev/null
