@@ -1,9 +1,48 @@
-# Keeps the GitHub Actions used by CI up to date. The app has no other dependencies to watch:
-# WhisperKit is copied into Vendor/ and updated by hand.
+# Dependabot version updates for a Burdenoff repository (BOFF-33192).
+# Rendered into each repository by `bun scripts/dependabot-rollout.ts` in
+# BurdenOff/ci-workflows (BOFF-36790), which keeps only the ecosystems the
+# repository has. Change the template there and re-render; repository-specific
+# holds go at the end of an ecosystem's ignore list.
+#
+# Fleet rules this file encodes:
+# - Version updates run monthly, grouped, without automatic rebases
+#   (BOFF-10423: rebasing every open pull request when main moved was about a
+#   quarter of the org's Actions minutes). Security updates are off org-wide
+#   on purpose (BOFF-10449).
+# - A new release waits 3 days before Dependabot proposes it (cooldown), the
+#   same age as the toolchain's bunfig minimumReleaseAge.
+# - @burdenoff/* packages are exact CalVer pins moved by the fleet bump tool,
+#   never by Dependabot.
+# - Every documented version pin has an ignore entry, so Dependabot never opens
+#   the bumps that the 2026-11-13 sweep merged and that had to be reverted
+#   (toolchain plan section 13, infra-specs engineering/toolchain/
+#   00-bun-native-toolchain-migration-plan.md, and the exceptions in
+#   01-migration-blockers-and-exceptions.md). Each line moves in its own ticket:
+#   remove the ignore entry in that ticket, not here.
+#
 version: 2
 updates:
-  - package-ecosystem: github-actions
-    directory: /
+  - package-ecosystem: "github-actions"
+    directory: "/"
     schedule:
-      interval: monthly
-    labels: [dependencies]
+      interval: "monthly"
+      time: "04:00"
+      timezone: "Asia/Kolkata"
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    rebase-strategy: "disabled"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # ci-workflows callers are pinned by SHA and moved by scripts/repin.ts.
+      # The trailing * also matches reusable-workflow paths under the repository.
+      - dependency-name: "BurdenOff/ci-workflows*"
